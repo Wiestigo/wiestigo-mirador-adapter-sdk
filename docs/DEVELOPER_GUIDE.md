@@ -439,6 +439,8 @@ their own, only from the tool to Mirador.
 - `TestStepResult.stepId` is the step of the test case, not that of the run. Deliver the text of the step as
   executed if the tool keeps it.
 - Evidence is a reference with a name and an address, never the bytes.
+- A test plan names its test cases by the identifiers `readArtifacts` delivers. Deliver test cases on earlier
+  pages than the plans that name them; an unknown identifier resolves only when the plan is delivered again.
 
 ## 8. The mapping template and the plugin manifest
 
