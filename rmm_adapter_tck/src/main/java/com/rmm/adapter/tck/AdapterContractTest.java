@@ -842,8 +842,11 @@ public abstract class AdapterContractTest {
             //only the declared phases
             AdapterCapabilities capabilities = BoundInstance.capabilitiesOf(toolAdapter.descriptor(), instance);
             context.inRun(runContext, () -> {
-                ReadContract.readAll(context.paging(), "readArtifacts", reader::readArtifacts, runContext,
-                        ReadScope.full(), maxPages());
+                Set<String> artifactIds = ReadContract.readAll(context.paging(), "readArtifacts",
+                                reader::readArtifacts, runContext, ReadScope.full(), maxPages()).elements().stream()
+                        .map(ElementArtifact::getIdValue).filter(Objects::nonNull)
+                        .collect(java.util.stream.Collectors.toSet());
+                TestPhases.requireListed("readArtifacts", SyncPhase.ARTIFACTS, reader, runContext, artifactIds);
                 if (capabilities.reads(SyncPhase.RELATIONSHIPS)) {
                     ReadContract.readAll(context.paging(), "readRelationships", reader::readRelationships, runContext,
                             ReadScope.full(), maxPages());

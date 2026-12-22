@@ -7,6 +7,7 @@ import com.io_elements.layer_infrastructure.database_schema.element.ElementRelat
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Read contract for synchronization from the tool to Mirador: delivers the
@@ -68,6 +69,20 @@ public interface SourceReader {
     /** One page of artifacts of the external project. */
     SourcePage<ElementArtifact> readArtifacts(SyncRunContext context, ReadScope scope, PageCursor cursor)
             throws AdapterException;
+
+    /**
+     * The identifiers of everything the tool has in the external project now,
+     * for {@link SyncPhase#ARTIFACTS} or {@link SyncPhase#TEST_EXECUTIONS}
+     * (a declared phase only). An adapter that can list identifiers cheaply
+     * lets the host notice deletions in delta runs too: the host asks once per
+     * full or delta run, asks again for what is missing with
+     * {@link ReadScope#ofIds}, and only then treats it as deleted. The list
+     * must be complete; if any part cannot be read, throw. The default, empty,
+     * says "this adapter cannot tell": deletions then show in full runs only.
+     */
+    default Optional<Set<String>> readExistingIds(SyncRunContext context, SyncPhase phase) throws AdapterException {
+        return Optional.empty();
+    }
 
     /** One page of relationships. Requires the declared phase {@link SyncPhase#RELATIONSHIPS}. */
     default SourcePage<ElementRelationship> readRelationships(SyncRunContext context, ReadScope scope,

@@ -48,6 +48,7 @@ final class TestPhases {
                         + delivered + ", expected exactly this test execution");
             }
         }
+        requireListed("readTestExecutions", SyncPhase.TEST_EXECUTIONS, reader, run, executionIds);
         executions.failures().forEach(failure -> executionIds.add(failure.externalId()));
         if (withRuns) {
             checkRuns(paging, reader, run, maxPages, statuses, executionIds);
@@ -59,6 +60,18 @@ final class TestPhases {
             if (withRuns) {
                 ReadContract.readAll(paging, "readTestRuns(delta)", reader::readTestRuns, run, lastDay, maxPages);
             }
+        }
+    }
+
+    /** What the reader delivers exists: a list that omits it would have the host delete it. */
+    static void requireListed(String method, SyncPhase phase, SourceReader reader, SyncRunContext run,
+                              Set<String> delivered) throws AdapterException {
+        Set<String> listed = reader.readExistingIds(run, phase).orElse(null);
+        if (listed != null && !listed.containsAll(delivered)) {
+            Set<String> omitted = new HashSet<>(delivered);
+            omitted.removeAll(listed);
+            throw new TckViolation("readExistingIds(" + phase + ") omits " + omitted + ", which " + method
+                    + " delivers — the host would delete them");
         }
     }
 

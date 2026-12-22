@@ -55,6 +55,12 @@ public class TestTestPhasesContract {
         Integer iteration;
         List<String> complete = List.of("TE-1");
         List<TestStatus> statuses = List.of(status("PASS"));
+        Set<String> existing;
+
+        @Override
+        public Optional<Set<String>> readExistingIds(SyncRunContext context, SyncPhase phase) {
+            return phase == SyncPhase.TEST_EXECUTIONS ? Optional.ofNullable(existing) : Optional.empty();
+        }
 
         static TestStatus status(String id) {
             return new TestStatus(id, null, true, TestStatus.Effect.PASSED, null, null);
@@ -112,6 +118,15 @@ public class TestTestPhasesContract {
         TestReader reader = new TestReader();
         reader.executionOfRun = "TE-9";
         assertTrue(violation(reader).contains("<TE-9>"));
+    }
+
+    @Test
+    public void aListOfExistingIdsMustNameWhatIsDelivered() {
+        TestReader reader = new TestReader();
+        reader.existing = Set.of("TE-1", "TE-2");
+        assertDoesNotThrow(() -> suite(reader).everyReadPhaseTerminatesWithSaneCursors());
+        reader.existing = Set.of("TE-2");
+        assertTrue(violation(reader).contains("omits [TE-1]"));
     }
 
     @Test

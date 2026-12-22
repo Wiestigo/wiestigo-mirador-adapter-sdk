@@ -642,6 +642,7 @@
 2 public default com.rmm.adapter.api.SourcePage<com.rmm.adapter.api.TestExecutionRecord> com.rmm.adapter.api.SourceReader.readTestExecutions(com.rmm.adapter.api.SyncRunContext,com.rmm.adapter.api.ReadScope,com.rmm.adapter.api.PageCursor) throws com.rmm.adapter.api.AdapterException
 2 public default com.rmm.adapter.api.SourcePage<com.rmm.adapter.api.TestRunRecord> com.rmm.adapter.api.SourceReader.readTestRuns(com.rmm.adapter.api.SyncRunContext,com.rmm.adapter.api.ReadScope,com.rmm.adapter.api.PageCursor) throws com.rmm.adapter.api.AdapterException
 2 public default java.util.List<com.rmm.adapter.api.TestStatus> com.rmm.adapter.api.SourceReader.readTestStatuses(com.rmm.adapter.api.SyncRunContext) throws com.rmm.adapter.api.AdapterException
+2 public default java.util.Optional<java.util.Set<java.lang.String>> com.rmm.adapter.api.SourceReader.readExistingIds(com.rmm.adapter.api.SyncRunContext,com.rmm.adapter.api.SyncPhase) throws com.rmm.adapter.api.AdapterException
 2 public final boolean com.rmm.adapter.api.TestDefect.equals(java.lang.Object)
 2 public final boolean com.rmm.adapter.api.TestEvidence.equals(java.lang.Object)
 2 public final boolean com.rmm.adapter.api.TestExecutionRecord.equals(java.lang.Object)

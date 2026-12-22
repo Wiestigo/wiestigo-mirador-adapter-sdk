@@ -103,7 +103,7 @@ class TestAdapterApiSignatures {
     static final Map<Integer, String> FROZEN_MINORS = Map.of(
             0, "582 6755e9febc07d552",
             1, "39 da5499e6adbb085a",
-            2, "111 edd2d758cfb4cdb4");
+            2, "112 13ae909898871584");
 
     /** The constant that grows with every minor version: listed without its value. */
     static final String GROWING_CONSTANT = "public static final int " + AdapterApiVersion.class.getName() + ".MINOR";

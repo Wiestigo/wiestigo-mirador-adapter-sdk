@@ -387,7 +387,9 @@ public SourcePage<ElementArtifact> readArtifacts(SyncRunContext context, ReadSco
   leaving it out: the host does not compare a phase with reported failures.
 - **Delta** (`scope.isDelta()`): only with `supportsDeltaRead`; deliver only elements created or changed since
   `scope.changedSince()`. If the tool has a deletion feed, name the ids deleted since then in
-  `SourcePage.deletedIds`.
+  `SourcePage.deletedIds`. If it has none but can list identifiers cheaply, override
+  `SourceReader.readExistingIds`: the host then also notices deletions in delta runs. It asks for every missing
+  identifier once more with `ReadScope.ofIds` before it deletes. An incomplete list must be an exception.
 - **Named identifiers** (`scope.isExplicit()`): mandatory for every adapter. Deliver exactly the elements in
   `scope.elementIds()`; a superset is allowed, an omission is not. Leave out a named element the tool no
   longer has, without failure: the host treats it as deleted. Never deliver elements outside the project space
@@ -674,7 +676,7 @@ message that names the contract version it needs, instead of failing later with 
 | --- | --- |
 | 1.0 | The contract with bindings: `ToolAdapter.bind(AdapterContext)`, the context with `http()`, `store()`, `caches()`, `runStore()` and `executor()`, `SourceReader`, `TargetWriter` with `TargetOutcome` (receipts, reasons, notes, skipped comments), `MetadataProvider` |
 | 1.1 | `ImageReferenceForm` and `AdapterCapabilities.imageReferenceForms` with `withImageReferenceForms(...)`; `ConfigType.CLIENT_IDENTITY`; `AdapterConventions.CONNECT_TIMEOUT_KEY` (`timeout.connect`); `AdapterInstance.identifierKinds()`; `AdapterInitialisationException.Reason` (`UNSPECIFIED`, `PROTOCOL_TOO_OLD`) with `reason()`; `AdapterDescriptor.apiMinorVersion` with the constructor with eight arguments; `AdapterApiVersion.MINOR` |
-| 1.2 | `SyncPhase.TEST_EXECUTIONS` and `TEST_RUNS`; `SourceReader.readTestStatuses`, `readTestExecutions`, `readTestRuns`; `TestExecutionRecord`, `TestRunRecord`, `TestStepResult`, `TestIteration`, `TestStatus`, `TestDefect`, `TestEvidence` |
+| 1.2 | `SyncPhase.TEST_EXECUTIONS` and `TEST_RUNS`; `SourceReader.readExistingIds`, `readTestStatuses`, `readTestExecutions`, `readTestRuns`; `TestExecutionRecord`, `TestRunRecord`, `TestStepResult`, `TestIteration`, `TestStatus`, `TestDefect`, `TestEvidence` |
 
 An adapter that declares image reference forms, a `CLIENT_IDENTITY` key or `timeout.connect` names `apiMinor`
 at least 1, one that reads test executions at least 2; TCK case 6 checks it. A host with contract 1.1 also evaluates `capabilities()`, `connectionKeys()`
