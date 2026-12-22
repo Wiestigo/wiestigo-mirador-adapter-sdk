@@ -80,7 +80,7 @@ mvn install
 
 This builds all modules, runs their tests and installs the artifacts into the
 local Maven repository (`~/.m2`); no account and no token are needed. A build
-from source always installs version `1.1.0`, the number of the contract line
+from source always installs version `1.2.0`, the number of the contract line
 in the `pom.xml` files: a release gets its patch number only when it is
 published.
 
@@ -90,7 +90,7 @@ The two templates are projects to copy, not libraries. Each release carries
 them as a zip (`rmm_adapter_sdk-<version>-templates.zip`) on the releases
 page, with the SDK version of that release already filled in. They are also
 the directories `rmm_adapter_template` and `rmm_remote_service_template` of
-this repository; there the SDK version is `1.1.0`, which fits a build from
+this repository; there the SDK version is `1.2.0`, which fits a build from
 source. Each template's README says what to rename and how to build it.
 
 ## Using the artifacts
@@ -118,7 +118,7 @@ Mirador supplies the contract at run time, so it does not belong in your jar
 
 ## Versioning
 
-The SDK version follows the contract: `1.1.x` is contract major 1, minor 1;
+The SDK version follows the contract: `1.2.x` is contract major 1, minor 2;
 the patch number counts the releases of that contract.
 Inside a major version, changes stay backward compatible; the developer guide
 states the rules in its section on versioning.

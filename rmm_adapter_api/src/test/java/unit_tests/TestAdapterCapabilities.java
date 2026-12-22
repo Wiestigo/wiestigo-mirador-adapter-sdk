@@ -43,6 +43,19 @@ class TestAdapterCapabilities {
                 false, false, false, false, SyncPhase.artifactsOnly(), Set.of(), Set.of(), null));
     }
 
+    /** The test phases are read only, and test runs need their test executions. */
+    @Test
+    void theTestPhasesAreReadOnlyAndRunsNeedExecutions() {
+        Set<SyncDirection> both = Set.of(SyncDirection.TO_RMM, SyncDirection.FROM_RMM);
+        assertThrows(IllegalArgumentException.class, () -> capabilities(both,
+                Set.of(SyncPhase.ARTIFACTS, SyncPhase.TEST_RUNS), SyncPhase.artifactsOnly()));
+        //An adapter built before contract 1.2 that writes every value of SyncPhase still loads
+        assertFalse(capabilities(both, SyncPhase.artifactsOnly(), Set.of(SyncPhase.values()))
+                .writes().stream().anyMatch(Set.of(SyncPhase.TEST_EXECUTIONS, SyncPhase.TEST_RUNS)::contains));
+        assertDoesNotThrow(() -> capabilities(both, Set.of(SyncPhase.ARTIFACTS, SyncPhase.TEST_EXECUTIONS,
+                SyncPhase.TEST_RUNS), SyncPhase.artifactsOnly()));
+    }
+
     @Test
     void pathHierarchyRequiresAttributeAndSeparator() {
         assertThrows(IllegalArgumentException.class, () -> new PathHierarchy(null, "Path", "/"));

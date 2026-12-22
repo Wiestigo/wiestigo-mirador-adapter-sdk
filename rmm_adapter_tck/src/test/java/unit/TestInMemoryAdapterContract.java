@@ -15,6 +15,7 @@ import com.rmm.adapter.tck.reference.InMemoryToolAdapter;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -59,6 +60,20 @@ public class TestInMemoryAdapterContract extends AdapterContractTest {
                 new ElementId("SEED-1"), "measurement-log.csv");
         second.setContentType("text/csv");
         adapter.seedAttachment(second, "a;b\n1;2\n".getBytes(StandardCharsets.UTF_8));
+        //Three test runs in two test executions, one with a step result
+        adapter.seedTestStatus(new com.rmm.adapter.api.TestStatus("PASS", "Passed", true,
+                com.rmm.adapter.api.TestStatus.Effect.PASSED, "#00aa00", null));
+        for (int index = 1; index <= 2; index++) {
+            adapter.seedTestExecution(new com.rmm.adapter.api.TestExecutionRecord("SEED-TE-" + index, null, null,
+                    null, null, List.of(), List.of(), com.rmm.adapter.api.TestExecutionRecord.State.CLOSED, null,
+                    null, null, java.util.Map.of()));
+        }
+        for (int index = 1; index <= 3; index++) {
+            adapter.seedTestRun(new com.rmm.adapter.api.TestRunRecord("SEED-TR-" + index,
+                    index < 3 ? "SEED-TE-1" : "SEED-TE-2", "SEED-" + index, null, null, "PASS", null, null, null,
+                    null, null, null, List.of(new com.rmm.adapter.api.TestStepResult(1, null, null, "PASS", null,
+                    null, null, null, null, null, null)), null, null, null, null));
+        }
         //The tool of the second binding has a smaller data set of its own
         for (int index = 1; index <= 3; index++) {
             ElementArtifact artifact = ElementArtifact.ofNameAndLabel(

@@ -81,6 +81,24 @@ public class TestPluginUnitContract {
     @TempDir
     Path unit;
 
+    /** Reads test executions but states minor version 1. */
+    public static final class TestPhasesAtMinorOneAdapter implements ToolAdapter {
+        @Override
+        public AdapterDescriptor descriptor() {
+            AdapterDescriptor plugin = new PluginAdapter().descriptor();
+            return new AdapterDescriptor(plugin.systemKey(), plugin.displayName(), plugin.adapterVersion(),
+                    plugin.apiMajorVersion(), new AdapterCapabilities(Set.of(SyncDirection.TO_RMM),
+                    HierarchyModel.FLAT, false, false, false, false,
+                    Set.of(SyncPhase.ARTIFACTS, SyncPhase.TEST_EXECUTIONS), Set.of(), Set.of(), null),
+                    plugin.configKeys(), List.of(), 1);
+        }
+
+        @Override
+        public AdapterInstance bind(AdapterContext context) {
+            return new PluginAdapter().bind(context);
+        }
+    }
+
     /** An adapter as a plugin brings it: public, with a no-argument constructor. */
     public static final class PluginAdapter implements ToolAdapter {
         @Override
@@ -448,6 +466,18 @@ public class TestPluginUnitContract {
         write(SERVICE_FILE, HostSchemeAdapter.class.getName() + "\n");
         write("META-INF/rmm-adapter.json", FORMS_MANIFEST.replace("\"attachment\"", "\"" + HOST_SCHEME_OF_32 + "\""));
         assertDoesNotThrow(() -> caseSixOf(loadFromTheUnit(HostSchemeAdapter.class)));
+    }
+
+    /** Reading test executions arrived with minor version 2: with {@code apiMinor} 1 case 6 fails. */
+    @Test
+    public void aDescriptorThatReadsTestExecutionsNeedsAtLeastApiMinorTwo() throws Exception {
+        write("META-INF/rmm-adapter/mapping-template.json", TEMPLATE);
+        write(SERVICE_FILE, TestPhasesAtMinorOneAdapter.class.getName() + "\n");
+        write("META-INF/rmm-adapter.json", MINOR_ONE_MANIFEST);
+        TckViolation violation = assertThrows(TckViolation.class,
+                () -> caseSixOf(loadFromTheUnit(TestPhasesAtMinorOneAdapter.class)));
+        assertTrue(violation.getMessage().contains("TEST_EXECUTIONS")
+                && violation.getMessage().contains("apiMinor is 1"), violation.getMessage());
     }
 
     /**

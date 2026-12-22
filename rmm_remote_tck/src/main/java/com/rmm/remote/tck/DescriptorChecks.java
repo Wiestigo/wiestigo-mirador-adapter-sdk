@@ -19,7 +19,9 @@ final class DescriptorChecks {
     static final Set<String> DIRECTIONS = Set.of("TO_RMM", "FROM_RMM");
     static final Set<String> HIERARCHY_MODELS = Set.of("NATIVE_TREE", "PATH_ATTRIBUTE", "FLAT");
     static final Set<String> PHASES = Set.of("ARTIFACTS", "RELATIONSHIPS", "COMMENTS", "ATTACHMENTS",
-            "VARIABILITY");
+            "VARIABILITY", "TEST_EXECUTIONS", "TEST_RUNS");
+    /** The phases that only {@code reads} may declare. */
+    static final Set<String> READ_ONLY_PHASES = Set.of("TEST_EXECUTIONS", "TEST_RUNS");
     /** The bulk operations, each with the phase that {@code writes} must declare for it. */
     static final Map<String, String> BULK_OPERATIONS = Map.of("ARTIFACT_CREATE", "ARTIFACTS",
             "ARTIFACT_UPDATE", "ARTIFACTS", "ARTIFACT_HIERARCHY_UPDATE", "ARTIFACTS", "ARTIFACT_DELETE", "ARTIFACTS",
@@ -42,8 +44,15 @@ final class DescriptorChecks {
         }
         Set<String> directions = requireDirections(where, capabilities);
         String hierarchy = requireHierarchyModel(where, capabilities);
-        requirePhases(where, capabilities, "reads", directions.contains("TO_RMM"));
+        Set<String> reads = requirePhases(where, capabilities, "reads", directions.contains("TO_RMM"));
+        if (reads.contains("TEST_RUNS") && !reads.contains("TEST_EXECUTIONS")) {
+            throw new ServiceContractViolation(where + " declares reads TEST_RUNS without TEST_EXECUTIONS");
+        }
         Set<String> writes = requirePhases(where, capabilities, "writes", directions.contains("FROM_RMM"));
+        if (writes.stream().anyMatch(READ_ONLY_PHASES::contains)) {
+            throw new ServiceContractViolation(where + " declares writes " + writes + " — " + READ_ONLY_PHASES
+                    + " are read only");
+        }
         requireBulkOperations(where, capabilities, writes);
         if (capabilities.path("supportsRelationshipUpdate").asBoolean(false) && !writes.contains("RELATIONSHIPS")) {
             throw new ServiceContractViolation(where + " declares supportsRelationshipUpdate, but writes does not"

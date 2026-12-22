@@ -36,8 +36,8 @@ class TestAdapterDescriptorMinor {
             HierarchyModel.FLAT, false, false, false, false, SyncPhase.artifactsOnly(), Set.of(), Set.of(), null);
 
     @Test
-    void theMinorVersionOfTheContractIsOne() {
-        assertEquals(1, AdapterApiVersion.MINOR);
+    void theMinorVersionOfTheContractIsTwo() {
+        assertEquals(2, AdapterApiVersion.MINOR);
         assertEquals(1, AdapterApiVersion.MAJOR);
     }
 

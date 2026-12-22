@@ -817,11 +817,13 @@ public abstract class AdapterContractTest {
     // ------------------------------------------------------------------
 
     /**
-     * Every declared read phase (artifacts, then relationships, comments and
-     * attachments) terminates within {@link #maxPages()} pages and keeps the
-     * cursor rules of {@link ReadContract}: no {@code null} page, no cursor
-     * value twice. Skipped without {@link #liveRunContext()} or without the
-     * direction {@code TO_RMM}.
+     * Every declared read phase (artifacts, then relationships, comments,
+     * attachments, test executions and test runs) terminates within
+     * {@link #maxPages()} pages and keeps the cursor rules of
+     * {@link ReadContract}: no {@code null} page, no cursor value twice. A test run names a delivered test execution and, if the
+     * reader lists statuses, one of them; an explicit scope of a test execution
+     * delivers all its test runs. Skipped without {@link #liveRunContext()} or
+     * without the direction {@code TO_RMM}.
      */
     @Test
     public void everyReadPhaseTerminatesWithSaneCursors() throws Exception {
@@ -854,6 +856,7 @@ public abstract class AdapterContractTest {
                     ReadContract.readAll(context.paging(), "readAttachments", reader::readAttachments, runContext,
                             ReadScope.full(), maxPages());
                 }
+                TestPhases.check(context.paging(), reader, capabilities, runContext, maxPages());
                 return null;
             });
         } finally {

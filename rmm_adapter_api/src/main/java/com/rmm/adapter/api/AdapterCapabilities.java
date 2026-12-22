@@ -97,9 +97,16 @@ public record AdapterCapabilities(Set<SyncDirection> directions,
             throw new IllegalArgumentException("hierarchyModel must not be null");
         }
         reads = reads == null ? Set.of() : Set.copyOf(reads);
-        writes = writes == null ? Set.of() : Set.copyOf(writes);
+        //Read only: left out instead of refused, so that an adapter built before contract 1.2 with all values of
+        //SyncPhase still loads
+        writes = writes == null ? Set.of() : writes.stream()
+                .filter(phase -> phase != SyncPhase.TEST_EXECUTIONS && phase != SyncPhase.TEST_RUNS)
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
         requirePhases("reads", reads, directions.contains(SyncDirection.TO_RMM), SyncDirection.TO_RMM);
         requirePhases("writes", writes, directions.contains(SyncDirection.FROM_RMM), SyncDirection.FROM_RMM);
+        if (reads.contains(SyncPhase.TEST_RUNS) && !reads.contains(SyncPhase.TEST_EXECUTIONS)) {
+            throw new IllegalArgumentException("reads declares TEST_RUNS without TEST_EXECUTIONS");
+        }
         bulkOperations = bulkOperations == null ? Set.of() : Set.copyOf(bulkOperations);
         for (BulkOperation operation : bulkOperations) {
             if (!writes.contains(operation.phase())) {

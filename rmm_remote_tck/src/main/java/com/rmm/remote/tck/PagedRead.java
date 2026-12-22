@@ -21,6 +21,7 @@ final class PagedRead {
     private final String path;
     private final String where;
     private final List<JsonNode> elements = new ArrayList<>();
+    private final Set<String> failedIds = new HashSet<>();
     private final Set<String> cursors = new HashSet<>();
     private String cursor;
     private int pages;
@@ -46,6 +47,7 @@ final class PagedRead {
     void add(JsonNode answer) {
         JsonNode delivered = answer.path("elements");
         delivered.forEach(elements::add);
+        answer.path("failures").forEach(failure -> failedIds.add(failure.path("externalId").asString("")));
         JsonNode readCount = answer.path("readCount");
         if (readCount.isNumber() && readCount.asLong() < delivered.size()) {
             throw new ServiceContractViolation(where + ": " + path + " answered a page with readCount "
@@ -75,5 +77,10 @@ final class PagedRead {
     /** The elements of the pages taken so far. */
     List<JsonNode> elements() {
         return elements;
+    }
+
+    /** The identifiers the service reported as not readable. */
+    Set<String> failedIds() {
+        return failedIds;
     }
 }

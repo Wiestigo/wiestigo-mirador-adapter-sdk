@@ -4,7 +4,7 @@
     to build an adapter or a remote service (transfer model, contract, Spring facade, the TCKs,
     the templates). The SDK builds on its own, with any JDK from 17.
 
-    The version follows the frozen contract (major 1, minor 1 = 1.1.x). The Java packages
+    The version follows the frozen contract (major 1, minor 2 = 1.2.x). The Java packages
     (com.rmm.adapter.api, com.io_elements) are part of the contract.
 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
@@ -31,7 +31,7 @@
         gets its version (MAJOR.MINOR.PATCH) from the Release workflow, which sets it in every
         pom.xml of its working copy.
     -->
-    <version>1.1.0</version>
+    <version>1.2.0</version>
     <packaging>pom</packaging>
 
     <name>Wiestigo Mirador Adapter SDK</name>
