@@ -126,6 +126,9 @@ renews it. For the operator of the service this means:
 | POST | `/write/attachment/delete` | delete an attachment, idempotent |
 | GET | `/read/inline-image?parent=…&reference=…[&deadline=…]` | bytes of an image embedded in rich text; `204` means "does not belong to this service" |
 | POST | `/read/element-features` | page of selections: the feature selection per element (only if `reads` contains `VARIABILITY`) |
+| POST | `/read/test-statuses` | the statuses of test runs (only if `reads` contains `TEST_RUNS`) |
+| POST | `/read/test-executions` | page of test executions (only if `reads` contains `TEST_EXECUTIONS`) |
+| POST | `/read/test-runs` | page of test runs (only if `reads` contains `TEST_RUNS`) |
 | POST | `/write/feature-trees` | the visible feature trees as a whole (only if `writes` contains `VARIABILITY`) |
 | POST | `/write/variants` | the visible variants as a whole |
 | POST | `/write/element-features` | batch: the selection per element; answers one outcome per element |
@@ -254,10 +257,12 @@ boolean capabilities count as `false`.
 `reads` and `writes` are REQUIRED (also as an empty array): the element
 phases that the service reads in the direction from the tool to Mirador,
 or writes in the direction from Mirador to the tool: `ARTIFACTS`,
-`RELATIONSHIPS`, `COMMENTS`, `ATTACHMENTS`, `VARIABILITY`; with the
+`RELATIONSHIPS`, `COMMENTS`, `ATTACHMENTS`, `VARIABILITY`, and only in
+`reads` `TEST_EXECUTIONS` and `TEST_RUNS` (which needs
+`TEST_EXECUTIONS`; see "Test executions and test runs" on older hosts); with the
 respective direction at least `ARTIFACTS`, without the direction empty.
 The host calls `/read/relationships`, `/read/comments`,
-`/read/attachments*`, `/read/element-features`, `/write/relationships/*`,
+`/read/attachments*`, `/read/element-features`, `/read/test-*`, `/write/relationships/*`,
 `/write/comments/*`, `/write/attachment/*`, `/write/feature-trees`,
 `/write/variants` and `/write/element-features` only for declared phases;
 a descriptor without the two fields is rejected, so that a service never
@@ -359,7 +364,8 @@ Response:
   tool since `changedSince`, on every page or collected on the last one;
   the host deletes or marks exactly these elements. If the field is missing
   or empty, only a full run detects deletions.
-- `completeParentIds` (optional, only `/read/comments`): the artifact
+- `completeParentIds` (optional, here for `/read/comments`; for
+  `/read/attachments` and `/read/test-runs` see there): the artifact
   identifiers whose comments are delivered COMPLETELY with this page. For
   exactly these artifacts the host compares its comments that carry a
   reference of the system against the delivered ones and deletes what is
@@ -624,6 +630,86 @@ whose elements are `{ "externalId": "SR-1", "featureNames": [ … ] }`. The
 host does not reject unknown names: they are counted as a finding of the
 run and not stored, the other names apply.
 
+## Test executions and test runs
+
+Only for services that declare `TEST_EXECUTIONS` and `TEST_RUNS`. They flow
+only from the tool to Mirador, after all other phases. Test cases and test
+plans are ordinary artifacts. All fields without "REQUIRED" may be missing or
+`null`; times are ISO-8601, rich text is HTML.
+
+`POST /read/test-statuses` takes the envelope of the write calls without an
+element and answers the statuses a test run can have:
+
+```json
+{ "statuses": [ { "id": "PASS", "name": "Passed", "terminal": true, "effect": "PASSED", "color": "#00aa00", "scope": "BOTH" } ] }
+```
+
+`id` is REQUIRED; `effect` is `PASSED`, `FAILED` or `NOT_EXECUTED`; `scope`
+is `RUN`, `STEP` or `BOTH` (default), and an `id` is unique within runs and
+within steps. If the list is not empty, it names every status that a run or
+step carries. Without `terminal` or `effect` the administrator decides in
+Mirador. An empty list makes no statement.
+
+`POST /read/test-executions` takes the same request as the other read calls
+and answers with a page of:
+
+```json
+{
+  "externalId": "10042", "key": "PRJ-42", "name": "Regression", "description": "<p>…</p>",
+  "url": "https://tool.example/PRJ-42", "testPlanIds": ["10007"], "environments": ["Bench 3"],
+  "state": "CLOSED", "closedAt": "2026-08-20T06:00:00Z", "updatedAt": "2026-08-20T06:00:00Z",
+  "assignee": "A. Person", "values": { "Labels": ["variant-a"] }
+}
+```
+
+`externalId` and `state` (`PLANNED`, `IN_PROGRESS`, `CLOSED`) are REQUIRED.
+`values` carries everything else the tool states, per field name a list of
+display values; the administrator chooses in Mirador from which of them
+variant and product version are read. A field name is unique and stays the
+same from run to run; an empty field is an empty list. An execution that a
+full run delivers neither in `elements` nor in `failures` counts as removed.
+
+`POST /read/test-runs` takes the same request; `elementIds` names test
+**executions**, whose runs are then all delivered. Elements:
+
+```json
+{
+  "externalId": "5f1", "testExecutionId": "10042", "testCaseId": "10011", "testCaseVersion": null, "url": null,
+  "statusId": "PASS", "assignee": null, "executedBy": "A. Person",
+  "startedAt": null, "finishedAt": "2026-08-20T05:50:00Z", "updatedAt": null, "comment": null,
+  "steps": [ { "position": 1, "iteration": null, "stepId": "s1", "statusId": "PASS",
+    "actionHtml": "<p>Press start</p>", "dataHtml": null, "expectedHtml": null, "actualHtml": null, "commentHtml": null,
+    "defects": [], "evidence": [] } ],
+  "iterations": [ { "number": 1, "statusId": "PASS", "parameters": { "voltage": "12" } } ],
+  "values": {},
+  "defects": [ { "externalId": "10099", "key": "PRJ-99" } ],
+  "evidence": [ { "name": "log.txt", "url": "https://tool.example/log.txt" } ]
+}
+```
+
+- `externalId`, `testExecutionId`, `testCaseId` and `statusId` are REQUIRED;
+  a step needs `position` (from 1) and, in a parameterised test case, names
+  the `number` of an entry of `iterations` in `iteration`; a defect needs `externalId` or `key`,
+  evidence needs `name`. `defects` and `evidence` of the run do not repeat those of
+  its steps.
+- `stepId` is the identifier of the step in the test case, not that of the
+  run. `actionHtml`, `dataHtml` and `expectedHtml` are the step as executed.
+- In a full run every run names an execution that `/read/test-executions`
+  delivered or reported in `failures`; in a delta run it may name another
+  one, and the host asks for it with `elementIds`.
+- `deletedIds` names test runs.
+- Deliver the current state. Mirador keeps a run that had a terminal status
+  and records a later change as a new run.
+- `completeParentIds`: the test executions whose runs are delivered
+  completely on this page and the pages before it, without a failure. Only
+  for these does Mirador mark a missing run as removed in the tool, also in a
+  full run.
+
+**Older hosts.** A host with a contract before 1.2 refuses a descriptor with
+these two phases, and the whole connection does not bind. A service that also
+serves such hosts makes the phases a setting of its own. Hosts from contract
+1.2 on ignore a phase name in `reads` and `writes` that they do not know.
+
 ## Metadata (`GET /metadata`)
 
 Optional. Response:
@@ -697,12 +783,13 @@ be updated at any time). A newer or missing version is `DEFECT` with a
 message. The version applies per connection: two connections of type
 `REMOTE` to services of different versions do not affect each other. Within
 a version only backward-compatible extensions are allowed (new optional
-properties); everything else increases the version.
+properties, and phase names a service declares only for hosts that know
+them); everything else increases the version.
 
 ## Testing
 
 **The TCK for remote services** is the module `rmm_remote_tck`
-(`com.wiestigo.mirador:rmm_remote_tck:1.1.0`). It tests a running service
+(`com.wiestigo.mirador:rmm_remote_tck:1.2.0`). It tests a running service
 over real https, without Mirador, whatever language the service is written
 in; only the test itself is Java (JUnit). The test extends
 `com.rmm.remote.tck.RemoteServiceContractTest`, starts the service and
@@ -710,7 +797,7 @@ names its address (`serviceUrl()`, as `url` of a connection) and its trust
 anchor (`serviceAnchor()`, PEM, as `tls.trust`); the service installs the
 certificates of `RemoteServiceIdentities.pinned()` (two connections with
 two bindings). A violation is reported as a `ServiceContractViolation`.
-Five cases:
+Six cases:
 
 1. Without a client certificate, with one that is not installed, and with
    one that is not installed but names the binding of an installed one, the
@@ -738,6 +825,10 @@ Five cases:
    `COMMENT_CREATE`, where a batch answers exactly one outcome per element
    and an update in a batch carries its receipt. The case needs `FROM_RMM`
    with `ARTIFACTS` in `writes` and is skipped otherwise.
+6. Test executions and test runs: with `TEST_EXECUTIONS` in `reads` the
+   pages end and name a known `state`; with `TEST_RUNS` every run names a
+   delivered test execution and, if `/read/test-statuses` lists statuses, one
+   of them, and `elementIds` names test executions. The case is skipped without the phase.
 
 Each case deletes what it created. Like the host, the TCK speaks only
 TLS 1.3 and 1.2 with AEAD (for TLS 1.2 with ECDHE key exchange), never
@@ -762,14 +853,14 @@ accepts; it is stricter only where this document requires it:
   a comment without an identifier in case 3 (in case 5 a comment may also
   be skipped with a reason).
 
-The TCK calls only the endpoints named in the five cases. It does not test
+The TCK calls only the endpoints named in the six cases. It does not test
 relationships, hierarchy, delta reads, attachments, variability or
 metadata. Of the paging rules it tests that a read ends, that no cursor
 repeats and that every page keeps the two invariants of a page; the rules
 of this document apply to all the rest all the same.
 
 **A template service** is in `rmm_remote_service_template/`: a remote
-service in Java 17 with nothing but the JDK that passes all five cases
+service in Java 17 with nothing but the JDK that passes all six cases
 (`TestRemoteServiceTemplateContract` extends `RemoteServiceContractTest`).
 It declares both directions, `FLAT`, the phases `ARTIFACTS`,
 `RELATIONSHIPS` and `COMMENTS` and bulk operations for them; it offers no

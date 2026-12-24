@@ -20,7 +20,8 @@ import java.util.List;
  *     treats them like "named and not delivered": the element is deleted or
  *     marked in Mirador, limited to exactly these identifiers. They may be
  *     delivered on every page or collected on the last one.
- * @param completeParentIds only on comment and attachment pages: the parent
+ * @param completeParentIds on test run pages: see
+ *     {@link SourceReader#readTestRuns}. On comment and attachment pages: the parent
  *     artifacts whose comments (attachments) are delivered completely with
  *     this page, read without error and without truncation. Optional; empty =
  *     no statement. For these parents the core compares the comments in

@@ -6,6 +6,7 @@ import com.rmm.adapter.api.AdapterDescriptor;
 import com.rmm.adapter.api.ConfigKey;
 import com.rmm.adapter.api.ConfigType;
 import com.rmm.adapter.api.ImageReferenceForm;
+import com.rmm.adapter.api.SyncPhase;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -34,6 +35,9 @@ final class PluginManifest {
      * versions.
      */
     static final int MINOR_OF_FORMS_CLIENT_IDENTITY_AND_CONNECT_TIMEOUT = 1;
+
+    /** The minor version that introduced the read phases for test executions and test runs. */
+    static final int MINOR_OF_TEST_PHASES = 2;
 
     /**
      * The rule of the host for the scheme name of an image reference form,
@@ -128,7 +132,8 @@ final class PluginManifest {
      * descriptor declares something that only came with it (image reference
      * forms, a key of type {@code CLIENT_IDENTITY}, the key
      * {@value AdapterConventions#CONNECT_TIMEOUT_KEY}): an older host does
-     * not know it.
+     * not know it. At least {@value #MINOR_OF_TEST_PHASES} if it reads test
+     * executions or test runs.
      */
     private static void requireApiMinor(Map<String, Object> manifest, AdapterDescriptor descriptor) {
         Object value = manifest.get("apiMinor");
@@ -144,6 +149,13 @@ final class PluginManifest {
             throw new TckViolation("Case 6: the adapter is built against minor version " + descriptor.apiMinorVersion()
                     + " of the adapter API, this TCK knows " + AdapterApiVersion.MAJOR + "." + AdapterApiVersion.MINOR
                     + " — a host of this version refuses the unit when loading it");
+        }
+        if (descriptor.capabilities().reads(SyncPhase.TEST_EXECUTIONS)
+                && descriptor.apiMinorVersion() < MINOR_OF_TEST_PHASES) {
+            throw new TckViolation("Case 6: the descriptor reads TEST_EXECUTIONS, which came with minor version "
+                    + MINOR_OF_TEST_PHASES + " of the adapter API, but apiMinor is " + descriptor.apiMinorVersion()
+                    + " — build the descriptor with apiMinor at least " + MINOR_OF_TEST_PHASES + " and name the same"
+                    + " in " + PLUGIN_MANIFEST);
         }
         List<String> laterUses = usesOfMinorOne(descriptor);
         if (!laterUses.isEmpty()

@@ -574,6 +574,38 @@ public abstract class RemoteServiceContractTest {
         }
     }
 
+    // ------------------------------------------------------------------
+    // Case 6: test executions and test runs
+    // ------------------------------------------------------------------
+
+    /**
+     * Case 6: with {@code TEST_EXECUTIONS} in {@code reads} the pages of
+     * {@code /read/test-executions} end and name a known state; with
+     * {@code TEST_RUNS} every test run names a delivered test execution and,
+     * if {@code /read/test-statuses} lists statuses, one of them, and
+     * {@code elementIds} names test executions. Skipped without the phase.
+     */
+    @Test
+    public void testExecutionsAndTestRunsFitTogether() throws Exception {
+        RemoteServiceIdentities.Identity a = RemoteServiceIdentities.first();
+        JsonNode reads = descriptorOf(a).path("capabilities").path("reads");
+        assumeTrue(contains(reads, "TEST_EXECUTIONS"), "The service does not declare TEST_EXECUTIONS");
+        JsonNode statuses = contains(reads, "TEST_RUNS")
+                ? post(a, "/read/test-statuses", envelope().toString(), "Case 6") : null;
+        PagedRead read = read(a, "/read/test-executions", null, "Case 6");
+        Set<String> executions = TestPhaseChecks.requireExecutions(read.elements());
+        executions.addAll(read.failedIds());
+        if (statuses != null) {
+            List<JsonNode> runs = read(a, "/read/test-runs", null, "Case 6").elements();
+            TestPhaseChecks.requireRuns(runs, executions, statuses);
+            if (!runs.isEmpty()) {
+                String named = runs.get(0).path("testExecutionId").asString("");
+                TestPhaseChecks.requireRunsOf(named, runs,
+                        read(a, "/read/test-runs", List.of(named), "Case 6").elements());
+            }
+        }
+    }
+
     /** All artifacts of a binding across all pages; {@code elementIds} null: a full run. */
     private List<JsonNode> readAll(RemoteServiceIdentities.Identity identity, List<String> elementIds, String where)
             throws IOException {
@@ -587,11 +619,16 @@ public abstract class RemoteServiceContractTest {
 
     private List<JsonNode> readPages(RemoteServiceIdentities.Identity identity, String path, List<String> elementIds,
                                      String where) throws IOException {
+        return read(identity, path, elementIds, where).elements();
+    }
+
+    private PagedRead read(RemoteServiceIdentities.Identity identity, String path, List<String> elementIds,
+                           String where) throws IOException {
         PagedRead read = new PagedRead(path, where);
         while (read.hasNext()) {
             read.add(post(identity, path, readRequest(elementIds, read.cursor()), where));
         }
-        return read.elements();
+        return read;
     }
 
     /**

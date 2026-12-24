@@ -47,7 +47,9 @@ class TestAttachmentContract {
         // VARIABILITY is a fifth phase. Like attachments it is declared
         // explicitly: allWithAttachments() does not include it either.
         assertFalse(SyncPhase.allWithAttachments().contains(SyncPhase.VARIABILITY));
-        assertEquals(5, SyncPhase.values().length);
+        // The two test phases (contract 1.2) are in no shorthand.
+        assertEquals(5, SyncPhase.allWithVariability().size());
+        assertEquals(7, SyncPhase.values().length);
     }
 
     @Test

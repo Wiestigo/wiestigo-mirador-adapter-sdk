@@ -6,7 +6,7 @@ the requirements management system. Technical identifiers carry `rmm` (`com.rmm.
 
 The guide states the rules and shows the way. The detailed reference is the Javadoc of the contract (package
 `com.rmm.adapter.api`) and of the TCK (`com.rmm.adapter.tck.AdapterContractTest`). Limits that the host
-enforces are given with the defaults of a host with contract 1.1; an operator can change some of them.
+enforces are given with the defaults of a host with contract 1.2; an operator can change some of them.
 
 | What | Where |
 | --- | --- |
@@ -51,8 +51,8 @@ Copy `rmm_adapter_template/` and follow its README: rename `groupId` and `artifa
 SDK artifacts are in a Maven repository you can reach: your local one after `mvn install` in the SDK, or the
 package repository of the SDK (see "Getting the SDK" in the README of the SDK repository).
 
-- **Dependencies:** `com.wiestigo.mirador:rmm_adapter_api:1.1.0` in scope `provided` and
-  `com.wiestigo.mirador:rmm_adapter_tck:1.1.0` in scope `test`. The host supplies the contract at run time; it
+- **Dependencies:** `com.wiestigo.mirador:rmm_adapter_api:1.2.0` in scope `provided` and
+  `com.wiestigo.mirador:rmm_adapter_tck:1.2.0` in scope `test`. The host supplies the contract at run time; it
   must not be in your jar, or the contract classes would exist twice. The TCK does not bring JUnit: your
   project sets the version (the template uses JUnit 6; JUnit 5 works too).
 - **Java 17:** the contract is compiled for Java 17, so an adapter builds with any JDK from 17. The host runs
@@ -135,7 +135,7 @@ public final class MyToolAdapter implements ToolAdapter {
 | `supportsArtifactTypeChange` | `true` only if the tool can change the type of an existing element; then override `convertArtifact`. With `false`, type conversions fail visibly unless the administrator allows delete and re-create for the connection |
 | `supportsPartialUpdate` | `true` only if an update that carries some fields leaves the others untouched; the host then sends only changed attributes. With `false`, the safe default, it always sends the full state |
 | `supportsDeltaRead` | `true` only if the tool can filter "changed since"; otherwise the host uses full runs |
-| `reads`, `writes` | The phases (`SyncPhase`) served per direction. With a direction, `ARTIFACTS` is mandatory; without it, the set is empty. `SyncPhase.all()` is artifacts, relationships and comments; `ATTACHMENTS` and `VARIABILITY` are declared explicitly (`allWithAttachments()`, `allWithVariability()`) |
+| `reads`, `writes` | The phases (`SyncPhase`) served per direction. With a direction, `ARTIFACTS` is mandatory; without it, the set is empty. `SyncPhase.all()` is artifacts, relationships and comments; `ATTACHMENTS` and `VARIABILITY` are declared explicitly (`allWithAttachments()`, `allWithVariability()`). Since contract 1.2: `TEST_EXECUTIONS` and `TEST_RUNS`, only in `reads`; `TEST_RUNS` needs `TEST_EXECUTIONS`; no shorthand contains them |
 | `bulkOperations` | The `BulkOperation`s whose batch hooks the adapter overrides (section 9) |
 | `rateLimit` | `new RateLimit(maxRequestsPerSecond, maxRetries)` or `null`; the host enforces it (section 6) |
 | `imageReferenceForms` | Since contract 1.1: the forms in which the tool's rich text refers to its own images, built with `ImageReferenceForm.scheme("attachment")` or `ImageReferenceForm.pathTemplate("/{ctx}/attachment/{number}/{file}")` and added with `withImageReferenceForms(...)`. The host keeps a tool reference in one of these forms when it cannot fetch the image; any other tool reference is dropped. For a scheme the host additionally requires lower-case letters, digits and `-`, starting with a letter, 2 to 32 characters |
@@ -344,8 +344,8 @@ All three stores hold named collections (`DocumentCollection`) of JSON documents
 ## 7. Reading: `SourceReader`
 
 The host reads the declared phases page by page until `lastPage`: first `readArtifacts`, then
-`readRelationships`, `readComments`, `readAttachments` (with `openAttachment` per attachment) and
-`readElementFeatures`. What a reader collects in the artifact phase it may use in later phases of the same
+`readRelationships`, `readComments`, `readAttachments` (with `openAttachment` per attachment),
+`readElementFeatures`, and last `readTestStatuses`, `readTestExecutions` and `readTestRuns`. What a reader collects in the artifact phase it may use in later phases of the same
 run; keep it in `runStore()`.
 
 ```java
@@ -387,7 +387,9 @@ public SourcePage<ElementArtifact> readArtifacts(SyncRunContext context, ReadSco
   leaving it out: the host does not compare a phase with reported failures.
 - **Delta** (`scope.isDelta()`): only with `supportsDeltaRead`; deliver only elements created or changed since
   `scope.changedSince()`. If the tool has a deletion feed, name the ids deleted since then in
-  `SourcePage.deletedIds`.
+  `SourcePage.deletedIds`. If it has none but can list identifiers cheaply, override
+  `SourceReader.readExistingIds`: the host then also notices deletions in delta runs. It asks for every missing
+  identifier once more with `ReadScope.ofIds` before it deletes. An incomplete list must be an exception.
 - **Named identifiers** (`scope.isExplicit()`): mandatory for every adapter. Deliver exactly the elements in
   `scope.elementIds()`; a superset is allowed, an omission is not. Leave out a named element the tool no
   longer has, without failure: the host treats it as deleted. Never deliver elements outside the project space
@@ -421,6 +423,26 @@ two hook calls the host can pause the run to give the token to another run.
   run, calls on the context can throw an unchecked exception of the host. Do not catch it and do not turn it
   into an `ElementFailure`: no `catch (RuntimeException)` or `catch (Exception)` around context calls, or
   rethrow everything that is not an `AdapterException`.
+
+**Test executions and test runs** (contract 1.2). Test cases and test plans are ordinary artifacts of
+`readArtifacts`. A test execution (`TestExecutionRecord`) and its test runs (`TestRunRecord`) come in phases of
+their own, only from the tool to Mirador.
+
+- Deliver the state the tool has now. Mirador compares: a change after a terminal status becomes a new test run
+  there, and the former one stays as evidence.
+- `readTestStatuses` lists the statuses of the tool. Leave `terminal` or `effect` `null` if the tool does not
+  state it; the administrator then decides.
+- `TestExecutionRecord.values` carries fields, labels and versions as the tool shows them. From which of them
+  Mirador reads variant and product version is set in Mirador; interpret none of them. Keep the names unique and
+  stable, and deliver an empty field as an empty list.
+- `ReadScope.ofIds` of `readTestRuns` names test executions. Name a test execution in `completeParentIds` once
+  all its test runs were delivered, on this page or earlier ones, without a failure: only then does Mirador mark a
+  missing run as removed in the tool, also in a full run.
+- `TestStepResult.stepId` is the step of the test case, not that of the run. Deliver the text of the step as
+  executed if the tool keeps it.
+- Evidence is a reference with a name and an address, never the bytes.
+- A test plan names its test cases by the identifiers `readArtifacts` delivers. Deliver test cases on earlier
+  pages than the plans that name them; an unknown identifier resolves only when the plan is delivered again.
 
 ## 8. The mapping template and the plugin manifest
 
@@ -631,7 +653,7 @@ release.
 ## 12. Versioning
 
 The contract has a major and a minor version: `AdapterApiVersion.MAJOR` and `AdapterApiVersion.MINOR`,
-currently 1 and 1. The SDK version follows them: SDK `1.1.x` is contract major 1, minor 1.
+currently 1 and 2. The SDK version follows them: SDK `1.2.x` is contract major 1, minor 2.
 
 **What is promised.** Inside a major version the contract changes only in a backward-compatible way, and an
 adapter compiled against an earlier minor version runs unchanged. No public member is removed or changed; a
@@ -654,9 +676,10 @@ message that names the contract version it needs, instead of failing later with 
 | --- | --- |
 | 1.0 | The contract with bindings: `ToolAdapter.bind(AdapterContext)`, the context with `http()`, `store()`, `caches()`, `runStore()` and `executor()`, `SourceReader`, `TargetWriter` with `TargetOutcome` (receipts, reasons, notes, skipped comments), `MetadataProvider` |
 | 1.1 | `ImageReferenceForm` and `AdapterCapabilities.imageReferenceForms` with `withImageReferenceForms(...)`; `ConfigType.CLIENT_IDENTITY`; `AdapterConventions.CONNECT_TIMEOUT_KEY` (`timeout.connect`); `AdapterInstance.identifierKinds()`; `AdapterInitialisationException.Reason` (`UNSPECIFIED`, `PROTOCOL_TOO_OLD`) with `reason()`; `AdapterDescriptor.apiMinorVersion` with the constructor with eight arguments; `AdapterApiVersion.MINOR` |
+| 1.2 | `SyncPhase.TEST_EXECUTIONS` and `TEST_RUNS`; `SourceReader.readExistingIds`, `readTestStatuses`, `readTestExecutions`, `readTestRuns`; `TestExecutionRecord`, `TestRunRecord`, `TestStepResult`, `TestIteration`, `TestStatus`, `TestDefect`, `TestEvidence` |
 
 An adapter that declares image reference forms, a `CLIENT_IDENTITY` key or `timeout.connect` names `apiMinor`
-at least 1; TCK case 6 checks it. A host with contract 1.1 also evaluates `capabilities()`, `connectionKeys()`
+at least 1, one that reads test executions at least 2; TCK case 6 checks it. A host with contract 1.1 also evaluates `capabilities()`, `connectionKeys()`
 and `identifierKinds()` of each binding and calls `purge()` and `parseEvent`.
 
 ## 13. Writing a remote service
@@ -690,10 +713,10 @@ neither Mirador nor a plugin and brings Jackson 3 (`tools.jackson.core:jackson-d
 of your service. Optional hooks are `externalProjectId()`, `artifactToWrite(text)`,
 `commentToWrite(artifactId, text)`, `requestTimeout()` and `connectionValues()`.
 
-Its five tests prove that the service refuses a request without a pinned client certificate on every path,
+Its six tests prove that the service refuses a request without a pinned client certificate on every path,
 answers 403 when `X-RMM-Binding` is missing, repeated or names another binding, keeps data and state separate
-per binding, serves a version 4 descriptor and `/health`, and follows the outcome rules for written elements,
-also in a batch.
+per binding, serves a version 4 descriptor and `/health`, follows the outcome rules for written elements,
+also in a batch, and delivers test executions and test runs that fit together (if it declares them).
 
 **Template.** `rmm_remote_service_template/` is a runnable service in Java 17 with the JDK only: an
 `HttpsServer` that requires a client certificate, a directory of pinned certificates, the check on every

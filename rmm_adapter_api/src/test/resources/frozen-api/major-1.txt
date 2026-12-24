@@ -629,3 +629,115 @@
 1 public static final java.util.Set<java.lang.String> com.rmm.adapter.api.ImageReferenceForm.RMM_ROUTES
 1 public static final java.util.regex.Pattern com.rmm.adapter.api.ImageReferenceForm.FILE_NAME
 1 public static java.util.List<java.lang.String> com.rmm.adapter.api.ImageReferenceForm.problemsOf(com.rmm.adapter.api.ImageReferenceForm$Kind,java.lang.String)
+2 public com.rmm.adapter.api.TestDefect(java.lang.String,java.lang.String)
+2 public com.rmm.adapter.api.TestEvidence(java.lang.String,java.lang.String)
+2 public com.rmm.adapter.api.TestExecutionRecord$State com.rmm.adapter.api.TestExecutionRecord.state()
+2 public com.rmm.adapter.api.TestExecutionRecord(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List<java.lang.String>,java.util.List<java.lang.String>,com.rmm.adapter.api.TestExecutionRecord$State,java.time.Instant,java.time.Instant,java.lang.String,java.util.Map<java.lang.String, java.util.List<java.lang.String>>)
+2 public com.rmm.adapter.api.TestIteration(int,java.lang.String,java.util.Map<java.lang.String, java.lang.String>)
+2 public com.rmm.adapter.api.TestRunRecord(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.time.Instant,java.time.Instant,java.time.Instant,java.lang.String,java.util.List<com.rmm.adapter.api.TestStepResult>,java.util.List<com.rmm.adapter.api.TestIteration>,java.util.List<com.rmm.adapter.api.TestDefect>,java.util.List<com.rmm.adapter.api.TestEvidence>,java.util.Map<java.lang.String, java.util.List<java.lang.String>>)
+2 public com.rmm.adapter.api.TestStatus$Effect com.rmm.adapter.api.TestStatus.effect()
+2 public com.rmm.adapter.api.TestStatus$Scope com.rmm.adapter.api.TestStatus.scope()
+2 public com.rmm.adapter.api.TestStatus(java.lang.String,java.lang.String,java.lang.Boolean,com.rmm.adapter.api.TestStatus$Effect,java.lang.String,com.rmm.adapter.api.TestStatus$Scope)
+2 public com.rmm.adapter.api.TestStepResult(int,java.lang.Integer,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List<com.rmm.adapter.api.TestDefect>,java.util.List<com.rmm.adapter.api.TestEvidence>)
+2 public default com.rmm.adapter.api.SourcePage<com.rmm.adapter.api.TestExecutionRecord> com.rmm.adapter.api.SourceReader.readTestExecutions(com.rmm.adapter.api.SyncRunContext,com.rmm.adapter.api.ReadScope,com.rmm.adapter.api.PageCursor) throws com.rmm.adapter.api.AdapterException
+2 public default com.rmm.adapter.api.SourcePage<com.rmm.adapter.api.TestRunRecord> com.rmm.adapter.api.SourceReader.readTestRuns(com.rmm.adapter.api.SyncRunContext,com.rmm.adapter.api.ReadScope,com.rmm.adapter.api.PageCursor) throws com.rmm.adapter.api.AdapterException
+2 public default java.util.List<com.rmm.adapter.api.TestStatus> com.rmm.adapter.api.SourceReader.readTestStatuses(com.rmm.adapter.api.SyncRunContext) throws com.rmm.adapter.api.AdapterException
+2 public default java.util.Optional<java.util.Set<java.lang.String>> com.rmm.adapter.api.SourceReader.readExistingIds(com.rmm.adapter.api.SyncRunContext,com.rmm.adapter.api.SyncPhase) throws com.rmm.adapter.api.AdapterException
+2 public final boolean com.rmm.adapter.api.TestDefect.equals(java.lang.Object)
+2 public final boolean com.rmm.adapter.api.TestEvidence.equals(java.lang.Object)
+2 public final boolean com.rmm.adapter.api.TestExecutionRecord.equals(java.lang.Object)
+2 public final boolean com.rmm.adapter.api.TestIteration.equals(java.lang.Object)
+2 public final boolean com.rmm.adapter.api.TestRunRecord.equals(java.lang.Object)
+2 public final boolean com.rmm.adapter.api.TestStatus.equals(java.lang.Object)
+2 public final boolean com.rmm.adapter.api.TestStepResult.equals(java.lang.Object)
+2 public final int com.rmm.adapter.api.TestDefect.hashCode()
+2 public final int com.rmm.adapter.api.TestEvidence.hashCode()
+2 public final int com.rmm.adapter.api.TestExecutionRecord.hashCode()
+2 public final int com.rmm.adapter.api.TestIteration.hashCode()
+2 public final int com.rmm.adapter.api.TestRunRecord.hashCode()
+2 public final int com.rmm.adapter.api.TestStatus.hashCode()
+2 public final int com.rmm.adapter.api.TestStepResult.hashCode()
+2 public final java.lang.String com.rmm.adapter.api.TestDefect.toString()
+2 public final java.lang.String com.rmm.adapter.api.TestEvidence.toString()
+2 public final java.lang.String com.rmm.adapter.api.TestExecutionRecord.toString()
+2 public final java.lang.String com.rmm.adapter.api.TestIteration.toString()
+2 public final java.lang.String com.rmm.adapter.api.TestRunRecord.toString()
+2 public final java.lang.String com.rmm.adapter.api.TestStatus.toString()
+2 public final java.lang.String com.rmm.adapter.api.TestStepResult.toString()
+2 public final record com.rmm.adapter.api.TestDefect
+2 public final record com.rmm.adapter.api.TestEvidence
+2 public final record com.rmm.adapter.api.TestExecutionRecord
+2 public final record com.rmm.adapter.api.TestIteration
+2 public final record com.rmm.adapter.api.TestRunRecord
+2 public final record com.rmm.adapter.api.TestStatus
+2 public final record com.rmm.adapter.api.TestStepResult
+2 public int com.rmm.adapter.api.TestIteration.number()
+2 public int com.rmm.adapter.api.TestStepResult.position()
+2 public java.lang.Boolean com.rmm.adapter.api.TestStatus.terminal()
+2 public java.lang.Integer com.rmm.adapter.api.TestStepResult.iteration()
+2 public java.lang.String com.rmm.adapter.api.TestDefect.externalId()
+2 public java.lang.String com.rmm.adapter.api.TestDefect.key()
+2 public java.lang.String com.rmm.adapter.api.TestEvidence.name()
+2 public java.lang.String com.rmm.adapter.api.TestEvidence.url()
+2 public java.lang.String com.rmm.adapter.api.TestExecutionRecord.assignee()
+2 public java.lang.String com.rmm.adapter.api.TestExecutionRecord.description()
+2 public java.lang.String com.rmm.adapter.api.TestExecutionRecord.externalId()
+2 public java.lang.String com.rmm.adapter.api.TestExecutionRecord.key()
+2 public java.lang.String com.rmm.adapter.api.TestExecutionRecord.name()
+2 public java.lang.String com.rmm.adapter.api.TestExecutionRecord.url()
+2 public java.lang.String com.rmm.adapter.api.TestIteration.statusId()
+2 public java.lang.String com.rmm.adapter.api.TestRunRecord.assignee()
+2 public java.lang.String com.rmm.adapter.api.TestRunRecord.comment()
+2 public java.lang.String com.rmm.adapter.api.TestRunRecord.executedBy()
+2 public java.lang.String com.rmm.adapter.api.TestRunRecord.externalId()
+2 public java.lang.String com.rmm.adapter.api.TestRunRecord.statusId()
+2 public java.lang.String com.rmm.adapter.api.TestRunRecord.testCaseId()
+2 public java.lang.String com.rmm.adapter.api.TestRunRecord.testCaseVersion()
+2 public java.lang.String com.rmm.adapter.api.TestRunRecord.testExecutionId()
+2 public java.lang.String com.rmm.adapter.api.TestRunRecord.url()
+2 public java.lang.String com.rmm.adapter.api.TestStatus.color()
+2 public java.lang.String com.rmm.adapter.api.TestStatus.id()
+2 public java.lang.String com.rmm.adapter.api.TestStatus.name()
+2 public java.lang.String com.rmm.adapter.api.TestStepResult.actionHtml()
+2 public java.lang.String com.rmm.adapter.api.TestStepResult.actualHtml()
+2 public java.lang.String com.rmm.adapter.api.TestStepResult.commentHtml()
+2 public java.lang.String com.rmm.adapter.api.TestStepResult.dataHtml()
+2 public java.lang.String com.rmm.adapter.api.TestStepResult.expectedHtml()
+2 public java.lang.String com.rmm.adapter.api.TestStepResult.statusId()
+2 public java.lang.String com.rmm.adapter.api.TestStepResult.stepId()
+2 public java.time.Instant com.rmm.adapter.api.TestExecutionRecord.closedAt()
+2 public java.time.Instant com.rmm.adapter.api.TestExecutionRecord.updatedAt()
+2 public java.time.Instant com.rmm.adapter.api.TestRunRecord.finishedAt()
+2 public java.time.Instant com.rmm.adapter.api.TestRunRecord.startedAt()
+2 public java.time.Instant com.rmm.adapter.api.TestRunRecord.updatedAt()
+2 public java.util.List<com.rmm.adapter.api.TestDefect> com.rmm.adapter.api.TestRunRecord.defects()
+2 public java.util.List<com.rmm.adapter.api.TestDefect> com.rmm.adapter.api.TestStepResult.defects()
+2 public java.util.List<com.rmm.adapter.api.TestEvidence> com.rmm.adapter.api.TestRunRecord.evidence()
+2 public java.util.List<com.rmm.adapter.api.TestEvidence> com.rmm.adapter.api.TestStepResult.evidence()
+2 public java.util.List<com.rmm.adapter.api.TestIteration> com.rmm.adapter.api.TestRunRecord.iterations()
+2 public java.util.List<com.rmm.adapter.api.TestStepResult> com.rmm.adapter.api.TestRunRecord.steps()
+2 public java.util.List<java.lang.String> com.rmm.adapter.api.TestExecutionRecord.environments()
+2 public java.util.List<java.lang.String> com.rmm.adapter.api.TestExecutionRecord.testPlanIds()
+2 public java.util.Map<java.lang.String, java.lang.String> com.rmm.adapter.api.TestIteration.parameters()
+2 public java.util.Map<java.lang.String, java.util.List<java.lang.String>> com.rmm.adapter.api.TestExecutionRecord.values()
+2 public java.util.Map<java.lang.String, java.util.List<java.lang.String>> com.rmm.adapter.api.TestRunRecord.values()
+2 public static com.rmm.adapter.api.TestExecutionRecord$State com.rmm.adapter.api.TestExecutionRecord$State.valueOf(java.lang.String)
+2 public static com.rmm.adapter.api.TestExecutionRecord$State[] com.rmm.adapter.api.TestExecutionRecord$State.values()
+2 public static com.rmm.adapter.api.TestStatus$Effect com.rmm.adapter.api.TestStatus$Effect.valueOf(java.lang.String)
+2 public static com.rmm.adapter.api.TestStatus$Effect[] com.rmm.adapter.api.TestStatus$Effect.values()
+2 public static com.rmm.adapter.api.TestStatus$Scope com.rmm.adapter.api.TestStatus$Scope.valueOf(java.lang.String)
+2 public static com.rmm.adapter.api.TestStatus$Scope[] com.rmm.adapter.api.TestStatus$Scope.values()
+2 public static final com.rmm.adapter.api.SyncPhase com.rmm.adapter.api.SyncPhase.TEST_EXECUTIONS
+2 public static final com.rmm.adapter.api.SyncPhase com.rmm.adapter.api.SyncPhase.TEST_RUNS
+2 public static final com.rmm.adapter.api.TestExecutionRecord$State com.rmm.adapter.api.TestExecutionRecord$State.CLOSED
+2 public static final com.rmm.adapter.api.TestExecutionRecord$State com.rmm.adapter.api.TestExecutionRecord$State.IN_PROGRESS
+2 public static final com.rmm.adapter.api.TestExecutionRecord$State com.rmm.adapter.api.TestExecutionRecord$State.PLANNED
+2 public static final com.rmm.adapter.api.TestStatus$Effect com.rmm.adapter.api.TestStatus$Effect.FAILED
+2 public static final com.rmm.adapter.api.TestStatus$Effect com.rmm.adapter.api.TestStatus$Effect.NOT_EXECUTED
+2 public static final com.rmm.adapter.api.TestStatus$Effect com.rmm.adapter.api.TestStatus$Effect.PASSED
+2 public static final com.rmm.adapter.api.TestStatus$Scope com.rmm.adapter.api.TestStatus$Scope.BOTH
+2 public static final com.rmm.adapter.api.TestStatus$Scope com.rmm.adapter.api.TestStatus$Scope.RUN
+2 public static final com.rmm.adapter.api.TestStatus$Scope com.rmm.adapter.api.TestStatus$Scope.STEP
+2 public static final enum com.rmm.adapter.api.TestExecutionRecord$State
+2 public static final enum com.rmm.adapter.api.TestStatus$Effect
+2 public static final enum com.rmm.adapter.api.TestStatus$Scope

@@ -25,6 +25,9 @@ import com.rmm.adapter.api.SyncDirection;
 import com.rmm.adapter.api.SyncPhase;
 import com.rmm.adapter.api.SyncRunContext;
 import com.rmm.adapter.api.TargetWriter;
+import com.rmm.adapter.api.TestExecutionRecord;
+import com.rmm.adapter.api.TestRunRecord;
+import com.rmm.adapter.api.TestStatus;
 import com.rmm.adapter.api.ToolAdapter;
 
 import java.io.ByteArrayInputStream;
@@ -91,9 +94,9 @@ public final class InMemoryToolAdapter implements ToolAdapter {
                         //Delta read: the data set has a modification time per element
                         true,
                         //All phases in both directions, including attachments
-                        //and variability, so that the TCK's self-test reaches
-                        //every check
-                        SyncPhase.allWithVariability(),
+                        //and variability, plus the test phases, which are only
+                        //read, so that the TCK's self-test reaches every check
+                        Set.of(SyncPhase.values()),
                         SyncPhase.allWithVariability(),
                         //createArtifacts is overridden, so the capability is
                         //declared (the TCK checks that both agree)
@@ -105,7 +108,7 @@ public final class InMemoryToolAdapter implements ToolAdapter {
                         ConfigKey.optional("tool.space", ConfigType.STRING, "",
                                 "Project space or account in the tool — like two accounts at the same address;"
                                         + " empty: the data set of the tool itself.")),
-                List.of());
+                List.of(), 2);
     }
 
     @Override
@@ -189,6 +192,19 @@ public final class InMemoryToolAdapter implements ToolAdapter {
         tool(DEFAULT_TOOL).elementFeatures.put(externalId, List.copyOf(featureNames));
     }
 
+    /** The statuses of the tool {@link #DEFAULT_TOOL}. */
+    public void seedTestStatus(TestStatus status) {
+        tool(DEFAULT_TOOL).testStatuses.add(status);
+    }
+
+    public void seedTestExecution(TestExecutionRecord execution) {
+        tool(DEFAULT_TOOL).testExecutions.put(execution.externalId(), execution);
+    }
+
+    public void seedTestRun(TestRunRecord testRun) {
+        tool(DEFAULT_TOOL).testRuns.put(testRun.externalId(), testRun);
+    }
+
     /** The mirrored feature trees, for tests of the write path. */
     public Map<String, com.rmm.adapter.api.VariabilityTree> featureTrees() {
         return java.util.Collections.unmodifiableMap(tool(DEFAULT_TOOL).featureTrees);
@@ -226,6 +242,9 @@ public final class InMemoryToolAdapter implements ToolAdapter {
         private final Map<String, com.rmm.adapter.api.VariabilityTree> featureTrees = new LinkedHashMap<>();
         private final Map<String, com.rmm.adapter.api.VariabilityVariant> variants = new LinkedHashMap<>();
         private final Map<String, List<String>> elementFeatures = new LinkedHashMap<>();
+        private final List<TestStatus> testStatuses = new ArrayList<>();
+        private final Map<String, TestExecutionRecord> testExecutions = new LinkedHashMap<>();
+        private final Map<String, TestRunRecord> testRuns = new LinkedHashMap<>();
         private final AtomicLong idSequence = new AtomicLong();
 
         // ------------------------------------------------------------------
@@ -325,6 +344,36 @@ public final class InMemoryToolAdapter implements ToolAdapter {
                         .map(entry -> new com.rmm.adapter.api.ElementFeatures(entry.getKey(), entry.getValue()))
                         .toList();
                 return pageOf(all, cursor);
+            }
+
+            @Override
+            public List<TestStatus> readTestStatuses(SyncRunContext context) {
+                return List.copyOf(testStatuses);
+            }
+
+            @Override
+            public SourcePage<TestExecutionRecord> readTestExecutions(SyncRunContext context, ReadScope scope,
+                                                                      PageCursor cursor) throws AdapterException {
+                return pageOf(testExecutions.values().stream()
+                        .filter(execution -> !scope.isExplicit()
+                                || scope.elementIds().contains(execution.externalId()))
+                        .toList(), cursor);
+            }
+
+            /** The explicit scope names test executions; the last page declares the runs of each as complete. */
+            @Override
+            public SourcePage<TestRunRecord> readTestRuns(SyncRunContext context, ReadScope scope,
+                                                          PageCursor cursor) throws AdapterException {
+                SourcePage<TestRunRecord> page = pageOf(testRuns.values().stream()
+                        .filter(testRun -> !scope.isExplicit()
+                                || scope.elementIds().contains(testRun.testExecutionId()))
+                        .toList(), cursor);
+                if (!page.lastPage()) {
+                    return page;
+                }
+                return new SourcePage<>(page.elements(), page.failures(), page.readCount(), null, true,
+                        page.deletedIds(), testExecutions.keySet().stream()
+                        .filter(id -> !scope.isExplicit() || scope.elementIds().contains(id)).toList());
             }
 
             /** Offset pagination: the cursor is the next start index. */

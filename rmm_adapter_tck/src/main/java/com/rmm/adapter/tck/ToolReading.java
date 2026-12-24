@@ -105,6 +105,17 @@ public record ToolReading(List<String> lines) {
             add(lines, "element features", ReadContract.readAll(paging, "readElementFeatures",
                     reader::readElementFeatures, run, ReadScope.full(), maxPages));
         }
+        if (capabilities.reads(SyncPhase.TEST_RUNS)) {
+            TestPhases.statusesOf(reader, run).forEach(status -> lines.add("test status: " + status));
+        }
+        if (capabilities.reads(SyncPhase.TEST_EXECUTIONS)) {
+            add(lines, "test executions", ReadContract.readAll(paging, "readTestExecutions",
+                    reader::readTestExecutions, run, ReadScope.full(), maxPages));
+        }
+        if (capabilities.reads(SyncPhase.TEST_RUNS)) {
+            add(lines, "test runs", ReadContract.readAll(paging, "readTestRuns", reader::readTestRuns, run,
+                    ReadScope.full(), maxPages));
+        }
         return new ToolReading(lines);
     }
 

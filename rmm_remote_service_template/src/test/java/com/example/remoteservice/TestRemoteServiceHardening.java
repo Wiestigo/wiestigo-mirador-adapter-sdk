@@ -34,7 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 /**
- * What the template guards beyond the five cases of the TCK: a failed single
+ * What the template guards beyond the six cases of the TCK: a failed single
  * create arrives as non-2xx with its reason, the certificate request names no
  * binding, peers that stay silent in the handshake do not hold the worker
  * threads, a refusal closes its connection, and an unknown path or a wrong

@@ -61,6 +61,14 @@ final class DeclaredHooks {
                 requireOverridden("reads", SyncPhase.VARIABILITY, reader, SourceReader.class, "readElementFeatures",
                         SyncRunContext.class, ReadScope.class, PageCursor.class);
             }
+            if (capabilities.reads(SyncPhase.TEST_EXECUTIONS)) {
+                requireOverridden("reads", SyncPhase.TEST_EXECUTIONS, reader, SourceReader.class,
+                        "readTestExecutions", SyncRunContext.class, ReadScope.class, PageCursor.class);
+            }
+            if (capabilities.reads(SyncPhase.TEST_RUNS)) {
+                requireOverridden("reads", SyncPhase.TEST_RUNS, reader, SourceReader.class, "readTestRuns",
+                        SyncRunContext.class, ReadScope.class, PageCursor.class);
+            }
         }
         if (instance.writer().isPresent()) {
             TargetWriter writer = instance.writer().orElseThrow();

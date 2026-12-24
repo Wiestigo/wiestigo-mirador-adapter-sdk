@@ -46,8 +46,8 @@ The template depends on two SDK artifacts:
 
 | Artifact | Scope | Why |
 | --- | --- | --- |
-| `com.wiestigo.mirador:rmm_adapter_api:1.1.0` | `provided` | The contract. The host supplies it at run time. |
-| `com.wiestigo.mirador:rmm_adapter_tck:1.1.0` | `test` | The contract tests. |
+| `com.wiestigo.mirador:rmm_adapter_api:1.2.0` | `provided` | The contract. The host supplies it at run time. |
+| `com.wiestigo.mirador:rmm_adapter_tck:1.2.0` | `test` | The contract tests. |
 
 ## Make it your own adapter
 

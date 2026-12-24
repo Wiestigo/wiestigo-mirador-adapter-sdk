@@ -817,11 +817,13 @@ public abstract class AdapterContractTest {
     // ------------------------------------------------------------------
 
     /**
-     * Every declared read phase (artifacts, then relationships, comments and
-     * attachments) terminates within {@link #maxPages()} pages and keeps the
-     * cursor rules of {@link ReadContract}: no {@code null} page, no cursor
-     * value twice. Skipped without {@link #liveRunContext()} or without the
-     * direction {@code TO_RMM}.
+     * Every declared read phase (artifacts, then relationships, comments,
+     * attachments, test executions and test runs) terminates within
+     * {@link #maxPages()} pages and keeps the cursor rules of
+     * {@link ReadContract}: no {@code null} page, no cursor value twice. A test run names a delivered test execution and, if the
+     * reader lists statuses, one of them; an explicit scope of a test execution
+     * delivers all its test runs. Skipped without {@link #liveRunContext()} or
+     * without the direction {@code TO_RMM}.
      */
     @Test
     public void everyReadPhaseTerminatesWithSaneCursors() throws Exception {
@@ -840,8 +842,11 @@ public abstract class AdapterContractTest {
             //only the declared phases
             AdapterCapabilities capabilities = BoundInstance.capabilitiesOf(toolAdapter.descriptor(), instance);
             context.inRun(runContext, () -> {
-                ReadContract.readAll(context.paging(), "readArtifacts", reader::readArtifacts, runContext,
-                        ReadScope.full(), maxPages());
+                Set<String> artifactIds = ReadContract.readAll(context.paging(), "readArtifacts",
+                                reader::readArtifacts, runContext, ReadScope.full(), maxPages()).elements().stream()
+                        .map(ElementArtifact::getIdValue).filter(Objects::nonNull)
+                        .collect(java.util.stream.Collectors.toSet());
+                TestPhases.requireListed("readArtifacts", SyncPhase.ARTIFACTS, reader, runContext, artifactIds);
                 if (capabilities.reads(SyncPhase.RELATIONSHIPS)) {
                     ReadContract.readAll(context.paging(), "readRelationships", reader::readRelationships, runContext,
                             ReadScope.full(), maxPages());
@@ -854,6 +859,7 @@ public abstract class AdapterContractTest {
                     ReadContract.readAll(context.paging(), "readAttachments", reader::readAttachments, runContext,
                             ReadScope.full(), maxPages());
                 }
+                TestPhases.check(context.paging(), reader, capabilities, runContext, maxPages());
                 return null;
             });
         } finally {

@@ -35,7 +35,17 @@ public enum SyncPhase {
      * mapping targets {@code @features} and {@code @variants} in the artifact
      * phase.
      */
-    VARIABILITY;
+    VARIABILITY,
+    /**
+     * Test executions, only from the tool to Mirador; since contract 1.2.
+     * Test cases and test plans are artifacts and need no phase of their own.
+     * No shorthand contains this phase or {@link #TEST_RUNS}. Declared in
+     * {@code writes}, both are left out; a host ignores them in {@code reads} of
+     * an adapter with {@code apiMinor} below 2.
+     */
+    TEST_EXECUTIONS,
+    /** Test runs with their results, only from the tool to Mirador; needs {@link #TEST_EXECUTIONS}; since contract 1.2. */
+    TEST_RUNS;
 
     /**
      * The three element phases, for adapters that serve artifacts,
@@ -52,7 +62,7 @@ public enum SyncPhase {
         return Set.of(ARTIFACTS, RELATIONSHIPS, COMMENTS, ATTACHMENTS);
     }
 
-    /** All five phases, for adapters that also serve variability. */
+    /** The five phases of the elements, for adapters that also serve variability; without the two test phases. */
     public static Set<SyncPhase> allWithVariability() {
         return Set.of(ARTIFACTS, RELATIONSHIPS, COMMENTS, ATTACHMENTS, VARIABILITY);
     }

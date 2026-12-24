@@ -26,9 +26,10 @@ public final class AdapterApiVersion {
     /**
      * Current minor version of the contract. Minor 1 added image reference
      * forms, the client identity, reasons for a failed bind, identifier kinds
-     * per binding, the connect timeout key and the minor version itself.
+     * per binding, the connect timeout key and the minor version itself. Minor 2
+     * added the read phases for test executions and test runs.
      */
-    public static final int MINOR = 1;
+    public static final int MINOR = 2;
 
     private AdapterApiVersion() {
     }

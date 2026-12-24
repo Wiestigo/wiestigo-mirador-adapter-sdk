@@ -5,7 +5,9 @@ import com.io_elements.layer_infrastructure.database_schema.element.ElementAttac
 import com.io_elements.layer_infrastructure.database_schema.element.ElementComment;
 import com.io_elements.layer_infrastructure.database_schema.element.ElementRelationship;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Read contract for synchronization from the tool to Mirador: delivers the
@@ -42,7 +44,8 @@ import java.util.Optional;
  *       them (the TCK checks this), and the core reconciles the phase in a
  *       full run. The throwing defaults stand for "not declared".</li>
  *   <li><b>Order:</b> in every run the core reads artifacts first, then
- *       relationships, comments and attachments, and feature selections last;
+ *       relationships, comments and attachments, then feature selections,
+ *       and last the test statuses, test executions and test runs;
  *       undeclared phases are left out. The TCK reads in the same order. What
  *       the artifact phase collects for later phases of the same run (such as
  *       the links of the issues read) belongs in
@@ -66,6 +69,20 @@ public interface SourceReader {
     /** One page of artifacts of the external project. */
     SourcePage<ElementArtifact> readArtifacts(SyncRunContext context, ReadScope scope, PageCursor cursor)
             throws AdapterException;
+
+    /**
+     * The identifiers of everything the tool has in the external project now,
+     * for {@link SyncPhase#ARTIFACTS} or {@link SyncPhase#TEST_EXECUTIONS}
+     * (a declared phase only). An adapter that can list identifiers cheaply
+     * lets the host notice deletions in delta runs too: the host asks once per
+     * full or delta run, asks again for what is missing with
+     * {@link ReadScope#ofIds}, and only then treats it as deleted. The list
+     * must be complete; if any part cannot be read, throw. The default, empty,
+     * says "this adapter cannot tell": deletions then show in full runs only.
+     */
+    default Optional<Set<String>> readExistingIds(SyncRunContext context, SyncPhase phase) throws AdapterException {
+        return Optional.empty();
+    }
 
     /** One page of relationships. Requires the declared phase {@link SyncPhase#RELATIONSHIPS}. */
     default SourcePage<ElementRelationship> readRelationships(SyncRunContext context, ReadScope scope,
@@ -115,6 +132,57 @@ public interface SourceReader {
                                                             PageCursor cursor) throws AdapterException {
         throw new AdapterException("This adapter does not declare the VARIABILITY read phase —"
                 + " readElementFeatures must not be called (capability reads)");
+    }
+
+    /**
+     * The statuses a test run can have in the tool, asked for before every
+     * {@code readTestExecutions} phase. A status that a test run names and this
+     * list does not contain counts in Mirador as unknown and is reported; the
+     * TCK refuses it if the list is not empty. Called
+     * only with the declared phase {@link SyncPhase#TEST_RUNS}; the default, an
+     * empty list, leaves the statuses to the administrator.
+     */
+    default List<TestStatus> readTestStatuses(SyncRunContext context) throws AdapterException {
+        return List.of();
+    }
+
+    /**
+     * One page of test executions. {@link ReadScope#ofIds} names test
+     * executions. A test execution that a full run delivers neither as an
+     * element nor as a failure counts as removed in the tool, and with it its
+     * test runs. Requires the declared phase {@link SyncPhase#TEST_EXECUTIONS}.
+     */
+    default SourcePage<TestExecutionRecord> readTestExecutions(SyncRunContext context, ReadScope scope,
+                                                               PageCursor cursor) throws AdapterException {
+        throw new AdapterException("This adapter does not declare the TEST_EXECUTIONS read phase —"
+                + " readTestExecutions must not be called (capability reads)");
+    }
+
+    /**
+     * One page of test runs. Requires the declared phase {@link SyncPhase#TEST_RUNS}.
+     *
+     * <ul>
+     *   <li>{@link ReadScope#ofIds} names test <em>executions</em>, not test
+     *       runs: all runs of those executions are delivered. An execution
+     *       without runs delivers nothing; that says nothing about the
+     *       execution itself.</li>
+     *   <li>In a full run every run belongs to a test execution that
+     *       {@code readTestExecutions} delivered or reported as a failure. In a
+     *       delta run it may name another one; the host then asks for it with
+     *       {@code readTestExecutions(ofIds)}. A tool that cannot tell which
+     *       runs changed may deliver more than the changed ones.</li>
+     *   <li>{@link SourcePage#completeParentIds()} names test executions whose
+     *       runs were delivered completely on this page and the pages before
+     *       it, without a failure. Only for these does Mirador mark a run that
+     *       is missing as removed in the tool, in a full run as well as in any
+     *       other: a full run without them removes no run.</li>
+     *   <li>{@link SourcePage#deletedIds()} names test runs.</li>
+     * </ul>
+     */
+    default SourcePage<TestRunRecord> readTestRuns(SyncRunContext context, ReadScope scope,
+                                                   PageCursor cursor) throws AdapterException {
+        throw new AdapterException("This adapter does not declare the TEST_RUNS read phase —"
+                + " readTestRuns must not be called (capability reads)");
     }
 
     /**
